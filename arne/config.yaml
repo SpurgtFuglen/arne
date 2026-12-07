@@ -1,6 +1,6 @@
 ---
 name: Arne
-version: "0.1.0"
+version: "0.1.1"
 slug: arne
 description: >-
   Custom home dashboard served behind Home Assistant's login through Ingress.
