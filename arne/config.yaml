@@ -6,7 +6,6 @@ description: >-
   Custom home dashboard served behind Home Assistant's login through Ingress.
   Nothing is written to /config/www/, so it is never publicly reachable.
 url: https://github.com/SpurgtFuglen/arne
-image: null
 arch:
   - aarch64
   - amd64
