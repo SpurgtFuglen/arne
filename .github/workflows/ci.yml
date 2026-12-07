@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    name: Validate add-on
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        working-directory: arne/app
+        run: npm ci --omit=dev --no-audit --no-fund
+
+      - name: Syntax check backend
+        working-directory: arne/app
+        run: |
+          node --check server.js
+          for f in lib/*.js; do node --check "$f"; done
+
+      - name: Syntax check frontend modules
+        working-directory: arne/app/public/js
+        run: |
+          mkdir -p /tmp/esm
+          for f in *.js; do
+            sed "s|from '\./\(.*\)\.js'|from './\1.mjs'|" "$f" > "/tmp/esm/${f%.js}.mjs"
+          done
+          for f in /tmp/esm/*.mjs; do node --check "$f"; done
+
+      - name: Validate YAML
+        run: |
+          python3 - <<'PY'
+          import sys, yaml, pathlib
+          required = {
+              'repository.yaml': ['name', 'url'],
+              'arne/config.yaml': ['name', 'version', 'slug', 'arch', 'ingress',
+                                   'ingress_port', 'options', 'schema'],
+              'arne/build.yaml': ['build_from'],
+              '.github/workflows/ci.yml': ['jobs'],
+          }
+          failed = False
+          for path, keys in required.items():
+              data = yaml.safe_load(pathlib.Path(path).read_text())
+              missing = [k for k in keys if k not in data]
+              if missing:
+                  print(f"FAIL {path}: missing {missing}")
+                  failed = True
+              else:
+                  print(f"ok   {path}")
+          # options and schema must declare the same keys
+          cfg = yaml.safe_load(pathlib.Path('arne/config.yaml').read_text())
+          only_opts = set(cfg['options']) - set(cfg['schema'])
+          only_schema = set(cfg['schema']) - set(cfg['options'])
+          if only_opts or only_schema:
+              print(f"FAIL config.yaml: only in options {only_opts}, only in schema {only_schema}")
+              failed = True
+          else:
+              print("ok   options and schema are in sync")
+          sys.exit(1 if failed else 0)
+          PY
+
+      - name: Ensure no ports are exposed
+        run: |
+          if grep -qE '^\s*ports:' arne/config.yaml; then
+            echo "FAIL: config.yaml exposes ports - Arne must be reachable through Ingress only"
+            exit 1
+          fi
+          echo "ok   no ports: in config.yaml"

@@ -1,0 +1,70 @@
+---
+name: Arne
+version: "0.1.0"
+slug: arne
+description: >-
+  Custom home dashboard served behind Home Assistant's login through Ingress.
+  Nothing is written to /config/www/, so it is never publicly reachable.
+url: https://github.com/SpurgtFuglen/arne
+image: null
+arch:
+  - aarch64
+  - amd64
+  - armv7
+
+init: false
+startup: application
+boot: auto
+
+# --- Ingress: no external ports, everything behind the HA login ---
+ingress: true
+ingress_port: 8099
+ingress_stream: false
+panel_icon: mdi:view-dashboard
+panel_title: Hjem
+panel_admin: true
+
+# --- API access (server-side only) ---
+homeassistant_api: true
+hassio_api: true
+hassio_role: default
+
+options:
+  create_lovelace_dashboard: true
+  dashboard_url_path: hjem-mobil
+  dashboard_title: Hjem (Mobil)
+  included_domains:
+    - light
+    - switch
+    - sensor
+    - binary_sensor
+    - cover
+    - climate
+  excluded_entity_patterns:
+    - browser_mod
+    - tesla
+    - mower
+    - plaeneklipper
+  excluded_areas: []
+  area_order: []
+  other_area_name: Øvrige
+  include_diagnostic: false
+  include_hidden: false
+  log_level: info
+
+schema:
+  create_lovelace_dashboard: bool
+  dashboard_url_path: match(^[a-z0-9]+(-[a-z0-9]+)+$)
+  dashboard_title: str
+  included_domains:
+    - str
+  excluded_entity_patterns:
+    - str
+  excluded_areas:
+    - str
+  area_order:
+    - str
+  other_area_name: str
+  include_diagnostic: bool
+  include_hidden: bool
+  log_level: list(trace|debug|info|notice|warning|error|fatal)
