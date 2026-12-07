@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.1.1]
 
+### Added
+
+- Add-on icon and logo
+
 ### Changed
 
 - Dashboard heading now reads "Mit Hjem"
